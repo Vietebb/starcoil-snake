@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#070b11" />
+    <meta
+      name="description"
+      content="STARCOIL is an arcade Snake game drawn as an antique star chart, with three plates, nine power-ups and a live procedural score."
+    />
+    <title>STARCOIL</title>
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2313162b'/%3E%3Cpath d='M16 4l3 9 9 3-9 3-3 9-3-9-9-3 9-3z' fill='%23ffd15c'/%3E%3C/svg%3E"
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&amp;family=JetBrains+Mono:wght@500;700&amp;family=Space+Grotesk:wght@400;500;600&amp;display=swap"
+    />
+  </head>
+  <body>
+    <div id="app" class="app" data-theme="celestial" data-phase="title">
+      <canvas id="sky" class="sky" aria-label="STARCOIL game board" role="img"></canvas>
+
+      <div id="shell" class="shell">
+        <header class="hud" aria-label="Run status">
+          <div class="stat stat-score">
+            <span class="stat-label">Score</span>
+            <span class="stat-value" id="hud-score">0</span>
+          </div>
+          <div class="combo" id="hud-combo" data-active="false">
+            <span class="combo-value" id="hud-multiplier">×1</span>
+            <span class="combo-track" aria-hidden="true"><span class="combo-fill" id="hud-combo-fill"></span></span>
+          </div>
+          <div class="stage">
+            <span class="stage-name" id="hud-stage">I. Serpens</span>
+            <span class="diamonds" id="hud-progress" role="img" aria-label="0 of 10 stars"></span>
+          </div>
+          <div class="stat stat-length">
+            <span class="stat-label">Length</span>
+            <span class="stat-value" id="hud-length">5</span>
+          </div>
+          <div class="stat stat-best">
+            <span class="stat-label">Best</span>
+            <span class="stat-value" id="hud-best">0</span>
+          </div>
+        </header>
+
+        <div class="board-slot" id="board-slot"></div>
+
+        <footer class="dock">
+          <ul class="pills" id="pills" aria-label="Active power-ups"></ul>
+          <div class="dock-right">
+            <div class="meter">
+              <span class="stat-label">Power</span>
+              <span class="diamonds diamonds-power" id="hud-power" role="img" aria-label="0 of 5 stars"></span>
+            </div>
+            <button type="button" class="icon-button" id="pause-button" aria-label="Pause">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6v12M15 6v12" /></svg>
+            </button>
+            <button
+              type="button"
+              class="icon-button"
+              id="mute-button"
+              aria-label="Mute sound"
+              aria-pressed="false"
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M5 10v4h3l4 3.500V6.500L8 10z" />
+                <path class="when-sound" d="M15.500 9.500a3.500 3.500 0 0 1 0 5M17.800 7a7 7 0 0 1 0 10" />
+                <path class="when-muted" d="M16 10l4 4M20 10l-4 4" />
+              </svg>
+            </button>
+          </div>
+        </footer>
+
+        <div class="dpad" id="dpad" role="group" aria-label="Direction pad">
+          <button type="button" class="dpad-key dpad-up" data-direction="up" aria-label="Up">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6l6 6" /></svg>
+          </button>
+          <button type="button" class="dpad-key dpad-left" data-direction="left" aria-label="Left">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6l6 6" /></svg>
+          </button>
+          <button type="button" class="dpad-key dpad-right" data-direction="right" aria-label="Right">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6l-6 6" /></svg>
+          </button>
+          <button type="button" class="dpad-key dpad-down" data-direction="down" aria-label="Down">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6l6-6" /></svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="banner" id="banner" data-visible="false" aria-hidden="true">
+        <span class="banner-kicker" id="banner-kicker"></span>
+        <span class="banner-title" id="banner-title"></span>
+      </div>
+      <p class="sr-only" id="announcer" role="status" aria-live="polite"></p>
+
+      <!-- Title -->
+      <section class="overlay overlay-title" id="overlay-title" aria-labelledby="title-heading">
+        <div class="title-plate">
+          <div class="title-main">
+            <p class="plate-label" id="title-plate-label">URANOGRAPHIA · PLATE I</p>
+            <h1 class="wordmark" id="title-heading">STARCOIL</h1>
+            <p class="tagline" id="title-tagline">A serpent loose among the fixed stars.</p>
+
+            <div class="begin-row">
+              <button type="button" class="primary" id="begin-button">
+                <span>BEGIN</span><kbd>ENTER</kbd>
+              </button>
+              <p class="best-line">
+                <span class="stat-label">Best on <span id="title-best-mode">Classic</span></span>
+                <span class="best-value" id="title-best">0</span>
+              </p>
+            </div>
+
+            <fieldset class="picker">
+              <legend>Difficulty</legend>
+              <div class="difficulty-options" id="difficulty-options"></div>
+              <p class="picker-note" id="difficulty-note" aria-live="polite"></p>
+            </fieldset>
+
+            <fieldset class="picker">
+              <legend>Theme plate</legend>
+              <div class="theme-options" data-theme-picker="title"></div>
+            </fieldset>
+          </div>
+
+          <section class="legend" aria-labelledby="legend-heading">
+            <h2 id="legend-heading">Legend</h2>
+            <p class="legend-intro">Every fifth star brings one of nine powers.</p>
+            <ul class="legend-list" id="legend-list"></ul>
+          </section>
+        </div>
+        <p class="controls-strip" id="controls-strip">
+          <span class="for-keys"><kbd>↑ ↓ ← →</kbd> or <kbd>W A S D</kbd> steer</span>
+          <span class="for-keys"><kbd>SPACE</kbd> pause</span>
+          <span class="for-keys"><kbd>M</kbd> mute</span>
+          <span class="for-touch">Swipe anywhere to steer</span>
+        </p>
+      </section>
+
+      <!-- Pause -->
+      <section
+        class="overlay"
+        id="overlay-pause"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="pause-heading"
+        hidden
+      >
+        <div class="card">
+          <p class="plate-label" id="pause-plate-label">PLATE I</p>
+          <h2 class="card-heading" id="pause-heading">Paused</h2>
+          <button type="button" class="primary" id="resume-button">
+            <span>RESUME</span><kbd>SPACE</kbd>
+          </button>
+          <fieldset class="picker">
+            <legend>Theme plate</legend>
+            <div class="theme-options" data-theme-picker="pause"></div>
+          </fieldset>
+          <label class="toggle for-touch">
+            <input type="checkbox" id="dpad-toggle" />
+            <span>Show direction pad</span>
+          </label>
+          <div class="card-actions">
+            <button type="button" class="secondary" id="restart-button">RESTART <kbd>R</kbd></button>
+            <button type="button" class="secondary" id="pause-title-button">TITLE</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Game over -->
+      <section
+        class="overlay"
+        id="overlay-gameover"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="gameover-heading"
+        aria-describedby="gameover-cause"
+        hidden
+      >
+        <div class="card">
+          <p class="plate-label" id="gameover-kicker">CLASSIC · PLATE I</p>
+          <h2 class="card-heading" id="gameover-heading">Game over</h2>
+          <p class="cause" id="gameover-cause"></p>
+          <div class="final-score">
+            <span class="final-value" id="final-score">0</span>
+            <span class="new-best" id="new-best" hidden>New best</span>
+          </div>
+          <dl class="summary">
+            <div><dt>Best</dt><dd id="final-best">0</dd></div>
+            <div><dt>Stage</dt><dd id="final-stage">I. Serpens</dd></div>
+            <div><dt>Length</dt><dd id="final-length">0</dd></div>
+            <div><dt>Max combo</dt><dd id="final-combo">0</dd></div>
+            <div><dt>Stars eaten</dt><dd id="final-stars">0</dd></div>
+          </dl>
+          <button type="button" class="primary" id="again-button">
+            <span>PLAY AGAIN</span><kbd>ENTER / R</kbd>
+          </button>
+          <div class="card-actions">
+            <button type="button" class="secondary" id="gameover-title-button">TITLE</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="overlay" id="overlay-error" role="alert" hidden>
+        <div class="card">
+          <h2 class="card-heading">STARCOIL could not start</h2>
+          <p class="cause" id="error-message"></p>
+        </div>
+      </section>
+    </div>
+
+    <noscript>STARCOIL needs JavaScript. Turn it on for this page and reload to play.</noscript>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
