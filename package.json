@@ -1,0 +1,22 @@
+{
+  "name": "starcoil-snake",
+  "version": "1.0.0",
+  "private": true,
+  "description": "STARCOIL: an astronomical-atlas arcade Snake game drawn on Canvas 2D with a procedural Web Audio score.",
+  "type": "module",
+  "engines": {
+    "node": ">=20.19"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "typescript": "^5.9.0",
+    "vite": "^7.1.0",
+    "vitest": "^4.0.0"
+  }
+}
