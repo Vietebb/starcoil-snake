@@ -159,9 +159,9 @@
       "subtitle": "Early",
       "file": "gen1-early.bin",
       "steps": 303104,
-      "avgScore": 5.0,
-      "maxScore": 40,
-      "avgStars": 0.5,
+      "avgScore": 2.2,
+      "maxScore": 10,
+      "avgStars": 0.22,
       "avgStage": 1.0
     },
     {
@@ -170,9 +170,9 @@
       "subtitle": "Learning",
       "file": "gen2-learning.bin",
       "steps": 2506752,
-      "avgScore": 16.6,
-      "maxScore": 90,
-      "avgStars": 1.25,
+      "avgScore": 4.1,
+      "maxScore": 30,
+      "avgStars": 0.41,
       "avgStage": 1.0
     },
     {
@@ -180,11 +180,11 @@
       "label": "Gen 3",
       "subtitle": "Master",
       "file": "gen3-master.bin",
-      "steps": 8503296,
-      "avgScore": 761.4,
-      "maxScore": 2430,
-      "avgStars": 18.66,
-      "avgStage": 2.34
+      "steps": 10502144,
+      "avgScore": 2280.6,
+      "maxScore": 5480,
+      "avgStars": 31.88,
+      "avgStage": 3.78
     }
   ]
 }

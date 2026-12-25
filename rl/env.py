@@ -9,7 +9,9 @@ One environment step is one grid step of the serpent: the timers advance by the
 length of the step, then the serpent moves.
 
 The agent gets no hints. It sees the board, and its reward is the change in
-score divided by 100, with -1 on death.
+score divided by 100, less a small time penalty on every step taken below
+8,000 points, plus 2.0 for reaching that target, with -1 on death or
+starvation (too long without scoring).
 """
 
 from __future__ import annotations
@@ -123,7 +125,11 @@ TIMER_ORDER = ("gravity", "phase", "slow", "gemini", "shield", "starfall", "worm
 BODY_TAIL_VALUE = 0.15
 LENGTH_SCALE = 60
 
-MAX_STEPS_WITHOUT_SCORE = 400
+TARGET_SCORE = 8000
+TIME_PENALTY = 0.0025
+TARGET_BONUS = 2.0
+STARVATION_PENALTY = 1.0
+MAX_STEPS_WITHOUT_SCORE = 180
 
 Observation = dict[str, np.ndarray]
 
@@ -783,9 +789,20 @@ class StarcoilEnv:
 
         self.steps += 1
         self.steps_without_score = 0 if gained > 0 else self.steps_without_score + 1
+        starved = False
+        if not game.dead and self.steps_without_score >= self.max_steps_without_score:
+            starved = True
+            game.death_cause = "starve"
         terminated = game.dead
-        truncated = not terminated and self.steps_without_score >= self.max_steps_without_score
-        return gained / 100.0 - (1.0 if terminated else 0.0), terminated, truncated
+        truncated = False
+        reward = gained / 100.0
+        if before < TARGET_SCORE:
+            reward -= TIME_PENALTY
+            if game.score >= TARGET_SCORE:
+                reward += TARGET_BONUS
+        if terminated:
+            reward -= STARVATION_PENALTY if starved else 1.0
+        return reward, terminated, truncated
 
     def step(self, action: int) -> tuple[Observation, float, bool, bool, dict[str, Any]]:
         reward, terminated, truncated = self.advance(action)

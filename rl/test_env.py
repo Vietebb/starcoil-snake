@@ -26,7 +26,11 @@ from rl.env import (
     ROWS,
     SCALAR_COUNT,
     SHIELD_GRACE_MS,
+    STARVATION_PENALTY,
+    TARGET_BONUS,
+    TARGET_SCORE,
     TELEGRAPH_MS,
+    TIME_PENALTY,
     UP,
     Asteroid,
     StarcoilEnv,
@@ -86,7 +90,9 @@ def test_step_moves_the_serpent() -> None:
     observation, reward, terminated, truncated, info = env.step(DOWN)
     assert env.game.snake[0] == cell_at(9, 11)
     assert observation["grid"][CH_HEAD, 11, 9] == 1
-    assert (reward, terminated, truncated) == (0.0, False, False)
+    assert reward == pytest.approx(-TIME_PENALTY)
+    assert terminated is False
+    assert truncated is False
     assert info["length"] == 5
 
 
@@ -115,24 +121,29 @@ def test_vector_env_restarts_finished_runs() -> None:
     assert finished > 0
 
 
-def test_truncates_after_too_long_without_scoring() -> None:
+def test_starves_after_too_long_without_scoring() -> None:
     env = StarcoilEnv(4, max_steps_without_score=6)
     env.reset()
     clear_board(env)
     lay_right(env, 9, 10)
     env.game.place_food("star", cell_at(27, 0))
-    outcomes = [env.step(action)[2:4] for action in (UP, LEFT, LEFT, LEFT, LEFT, LEFT)]
-    assert outcomes[:-1] == [(False, False)] * 5
-    assert outcomes[-1] == (False, True)
+    results = [env.step(action) for action in (UP, LEFT, LEFT, LEFT, LEFT, LEFT)]
+    assert [result[2:4] for result in results[:-1]] == [(False, False)] * 5
+    _, reward, terminated, truncated, info = results[-1]
+    assert terminated is True
+    assert truncated is False
+    assert info["cause"] == "starve"
+    assert reward == pytest.approx(-TIME_PENALTY - STARVATION_PENALTY)
 
 
-def test_truncated_runs_report_their_final_observation() -> None:
+def test_starved_runs_terminate_without_a_final_observation() -> None:
     envs = VecStarcoilEnv(1, seed=4, max_steps_without_score=1)
     clear_board(envs.envs[0])
     envs.envs[0].game.place_food("star", cell_at(27, 0))
     _, _, terminated, truncated, infos = envs.step(np.array([UP]))
-    assert truncated[0] and not terminated[0]
-    assert infos[0]["final_observation"]["grid"][CH_HEAD, 9, 9] == 1
+    assert terminated[0] and not truncated[0]
+    assert infos[0]["cause"] == "starve"
+    assert infos[0]["truncated"] is False
 
 
 # --------------------------------------------------------------------------
@@ -149,7 +160,25 @@ def test_reward_is_the_score_change_over_100(kind: str, points: int) -> None:
     before = env.game.score
     _, reward, _, _, _ = env.step(RIGHT)
     assert env.game.score - before == points
-    assert reward == pytest.approx(points / 100.0)
+    assert reward == pytest.approx(points / 100.0 - TIME_PENALTY)
+
+
+def test_target_score_bonus_and_stops_time_penalty() -> None:
+    env = open_env()
+    env.game.score = TARGET_SCORE - 10
+    env.game.place_food("star", cell_at(10, 10))
+    reward = env.step(RIGHT)[1]
+    assert env.game.score == TARGET_SCORE
+    assert reward == pytest.approx(10 / 100.0 - TIME_PENALTY + TARGET_BONUS)
+
+    # At the target: no time penalty, and the bonus is not paid twice.
+    env.game.score = TARGET_SCORE
+    assert env.step(RIGHT)[1] == 0.0
+
+    env.game.score = TARGET_SCORE
+    env.game._lose_combo()
+    env.game.place_food("star", cell_at(12, 10))
+    assert env.step(RIGHT)[1] == pytest.approx(0.1)
 
 
 @pytest.mark.parametrize("cause", ["wall", "asteroid", "self"])
@@ -166,7 +195,7 @@ def test_death_costs_one(cause: str) -> None:
         ]
     _, reward, terminated, truncated, info = env.step(UP if cause == "self" else RIGHT)
     assert terminated and not truncated
-    assert reward == -1.0
+    assert reward == pytest.approx(-1.0 - TIME_PENALTY)
     assert info["cause"] == cause
     with pytest.raises(RuntimeError):
         env.step(UP)
@@ -300,7 +329,7 @@ def test_gemini_doubles_points() -> None:
     env = open_env()
     env.game.activate_power("gemini")
     env.game.place_food("star", cell_at(10, 10))
-    assert env.step(RIGHT)[1] == pytest.approx(0.2)
+    assert env.step(RIGHT)[1] == pytest.approx(0.2 - TIME_PENALTY)
 
 
 def test_shield_survives_one_crash() -> None:
@@ -309,7 +338,8 @@ def test_shield_survives_one_crash() -> None:
     assert env.observe()["scalars"][8] == 1
     lay_right(env, COLS - 1, 10)
     _, reward, terminated, _, _ = env.step(RIGHT)
-    assert not terminated and reward == 0
+    assert not terminated
+    assert reward == pytest.approx(-TIME_PENALTY)
     assert "shield" not in env.game.powers
     assert env.game.grace_ms == SHIELD_GRACE_MS
     assert env.game.direction in (UP, DOWN)
