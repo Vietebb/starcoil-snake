@@ -37,7 +37,7 @@ const SLICE_MS = 40;
  * its top choice, which breaks endless loops. `STALL_TICKS` in rl/ppo.py applies
  * the same rule when measuring the averages shown here.
  */
-const STALL_TICKS = 120;
+const STALL_TICKS = 45;
 
 const ARROWS = { up: '↑', right: '→', down: '↓', left: '←' } as const;
 

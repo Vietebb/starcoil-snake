@@ -25,12 +25,12 @@ from rl.model import StarcoilNet, build_manifest, checkpoint_bytes, load_checkpo
 # probabilities until it scores again, which breaks loops. The browser's Watch AI
 # mode applies the same rule (STALL_TICKS in src/ai/watch.ts), so the averages in
 # the manifest describe what spectators actually see.
-STALL_TICKS = 120
+STALL_TICKS = 45
 
 
 @dataclass
 class PPOConfig:
-    total_steps: int = 10_000_000
+    total_steps: int = 12_000_000
     num_envs: int = 64
     rollout_steps: int = 128
     gamma: float = 0.99
@@ -43,14 +43,14 @@ class PPOConfig:
     lr_start: float = 3e-4
     lr_end: float = 5e-5
     entropy_start: float = 0.02
-    entropy_end: float = 0.005
+    entropy_end: float = 0.01
     early_steps: int = 300_000
     learning_steps: int = 2_500_000
     eval_every: int = 500_000
     eval_games: int = 32
     eval_max_ticks: int = 5_000
     # Stop collecting after this long, leaving time for the final evaluation.
-    max_seconds: float = 1_380.0
+    max_seconds: float = 1_500.0
     seed: int = 7
 
 
