@@ -16,10 +16,30 @@ An arcade Snake game rendered as an antique star chart in TypeScript, HTML5 Canv
 - **Procedural Web Audio synth** — evolving ambient soundtrack that adapts scale and timbre per theme plate, layers voices as stages progress, and generates all combo chimes and SFX with zero external audio files.
 - **Controls** — Arrow keys / WASD (with a 2-turn input buffer so rapid turns don't self-collide), `Space` to pause, `M` to mute, `Enter`/`R` to replay, plus touch swipe and a mobile D-pad.
 
+- **Watch AI** — a small CNN trained from scratch with PPO plays Classic live on any plate. Pick one of four training generations, watch its move probabilities and value estimate, change speed, or take over mid-run. Runs the network steered never count toward your best score.
+
+## The agent
+
+The agent sees the board (16 channels of 20×28 cells plus 14 scalars) and is rewarded only with score gained / 100, and −1 for dying. No distances, wall warnings or scripted moves are given to it.
+
+- `rl/env.py` — Python port of the Classic engine. It shares the engine's random stream, so recorded runs replay step for step in both.
+- `rl/model.py`, `rl/ppo.py` — the 147,093-parameter network, its float16 export, and PPO.
+- `rl/modal_train.py` — full training on a Modal L4, or a local smoke run.
+- `src/ai/` — the observation builder, dependency-free CNN inference, and the Watch AI panel.
+
+```bash
+pip install -r rl/requirements.txt
+python -m pytest rl                      # environment, export and PPO tests
+python rl/modal_train.py --local-smoke   # 200 CPU steps, writes rl/checkpoints/smoke
+npm test                                 # also checks parity with the smoke fixture
+modal run rl/modal_train.py              # trains, then writes public/ai and tests/fixtures
+```
+
 ## Stack
 
 - Vite, TypeScript (strict), HTML5 Canvas 2D, Web Audio API
-- Vitest for pure simulation unit tests (`tests/engine.test.ts`)
+- Vitest for simulation and inference tests (`tests/`)
+- Python, PyTorch and Modal for training only
 
 ## Running Locally
 
@@ -32,6 +52,6 @@ Other scripts:
 
 ```bash
 npm run typecheck   # tsc --noEmit
-npm test            # vitest run (73 tests)
+npm test            # vitest run
 npm run build       # production bundle (~30 kB gzipped JS)
 ```

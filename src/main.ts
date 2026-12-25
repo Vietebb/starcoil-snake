@@ -2,6 +2,7 @@
 
 import './ui/styles.css';
 
+import { WatchPanel } from './ai/watch.ts';
 import { Synth } from './audio/synth.ts';
 import { createAttract, stepAttract } from './game/attract.ts';
 import {
@@ -114,6 +115,8 @@ const MAX_FRAME_MS = 100;
 const MAX_DPR = 2;
 const BANNER_MS = 2100;
 const MAX_LABELLED_PILLS = 4;
+/** Added to the 700 ms the engine holds after the last segment shatters, for about 1.8 s. */
+const WATCH_RESTART_MS = 1100;
 
 /* ------------------------------------------------------------------ */
 /* App                                                                 */
@@ -147,6 +150,7 @@ function boot(): void {
   const againButton = buttonOf('again-button');
   const pauseButton = buttonOf('pause-button');
   const muteButton = buttonOf('mute-button');
+  const takeOverButton = buttonOf('take-over-button');
   const dpadToggle = byId('dpad-toggle', HTMLInputElement);
   const themeMeta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
   const showStageProgress = buildDiamonds(textOf('hud-progress'), STARS_PER_STAGE);
@@ -167,6 +171,15 @@ function boot(): void {
     difficulty: save.difficulty,
   });
   let shownPhase: GamePhase | null = null;
+
+  const brainPanel = new WatchPanel(textOf('brain'), {
+    onReady: () => beginWatchRun(game.phase === 'paused'),
+  });
+  /** The network is steering. */
+  let watching = false;
+  /** The network steered at least part of this run, so its score is not the player's. */
+  let assisted = false;
+  let watchRestartIn = 0;
 
   /* ---------------------------------------------------------------- */
   /* Banner and announcements                                          */
@@ -210,6 +223,7 @@ function boot(): void {
 
   /** Keep the score of a run, including one abandoned from the pause screen. */
   function bankScore(): boolean {
+    if (assisted) return false;
     const isBest = recordScore(save, game.difficulty, game.score);
     if (isBest) persist();
     return isBest;
@@ -217,6 +231,8 @@ function boot(): void {
 
   function beginRun(): void {
     if (game.phase === 'paused') bankScore();
+    setWatching(false);
+    assisted = false;
     game = createGame({ seed: randomSeed(), theme: save.theme, difficulty: save.difficulty });
     startGame(game);
     clearBanner();
@@ -227,9 +243,54 @@ function boot(): void {
 
   function goToTitle(): void {
     if (game.phase === 'paused') bankScore();
+    setWatching(false);
+    assisted = false;
     game = createGame({ seed: randomSeed(), theme: save.theme, difficulty: save.difficulty });
     clearBanner();
     syncPhase();
+  }
+
+  function setWatching(on: boolean): void {
+    if (on === watching) return;
+    watching = on;
+    app.dataset.watching = String(on);
+    if (on) brainPanel.open();
+    else brainPanel.close();
+  }
+
+  function startWatching(): void {
+    // Lay out the board first; the run restarts as soon as the weights are ready.
+    beginWatchRun();
+    setWatching(true);
+  }
+
+  /** The network trained on Classic, so it always plays Classic. */
+  function beginWatchRun(startPaused = false): void {
+    assisted = true;
+    game = createGame({ seed: randomSeed(), theme: save.theme, difficulty: 'classic' });
+    startGame(game);
+    if (startPaused) togglePause(game);
+    brainPanel.beginRun();
+    clearBanner();
+    synth.setStage(0);
+    showBanner(brainPanel.title, getStageLabel(0).full);
+    syncPhase();
+  }
+
+  /** Hand the live run to the player, without the network's last queued turn. */
+  function takeOver(): void {
+    if (!watching || game.phase !== 'playing') return;
+    game.inputQueue = [];
+    // Without weights the serpent never moved, so the whole run is the player's.
+    assisted = game.tickCount > 0;
+    setWatching(false);
+    clearBanner();
+    showBanner('Take over', 'You have control');
+  }
+
+  function restartRun(): void {
+    if (watching) beginWatchRun();
+    else beginRun();
   }
 
   function switchPause(): void {
@@ -247,12 +308,15 @@ function boot(): void {
     if (phase === shownPhase) return;
     const previous = shownPhase;
     shownPhase = phase;
+    // While watching, the next run follows on its own instead of a game-over card.
+    const showsGameOver = phase === 'gameover' && !watching;
     app.dataset.phase = phase;
     overlays.title.hidden = phase !== 'title';
     overlays.paused.hidden = phase !== 'paused';
-    overlays.gameover.hidden = phase !== 'gameover';
-    shell.inert = phase === 'paused' || phase === 'gameover';
+    overlays.gameover.hidden = !showsGameOver;
+    shell.inert = phase === 'paused' || showsGameOver;
     pauseButton.disabled = phase !== 'playing';
+    takeOverButton.disabled = phase !== 'playing';
     synth.setPlaying(phase === 'playing' || phase === 'paused');
     synth.setPaused(phase === 'paused');
 
@@ -261,7 +325,7 @@ function boot(): void {
       if (previous) beginButton.focus({ preventScroll: true });
     } else if (phase === 'paused') {
       resumeButton.focus({ preventScroll: true });
-    } else if (phase === 'gameover') {
+    } else if (showsGameOver) {
       againButton.focus({ preventScroll: true });
     }
   }
@@ -270,7 +334,8 @@ function boot(): void {
     const isBest = bankScore();
     const theme = THEMES[game.theme];
     const mode = DIFFICULTIES[stats.difficulty].label.toUpperCase();
-    textOf('gameover-kicker').textContent = `${mode} · ${theme.plate}`;
+    const suffix = assisted ? ' · AI ASSISTED' : '';
+    textOf('gameover-kicker').textContent = `${mode} · ${theme.plate}${suffix}`;
     textOf('gameover-cause').textContent = theme.copy.death[stats.cause];
     textOf('final-score').textContent = formatNumber(stats.score);
     textOf('new-best').hidden = !isBest;
@@ -302,7 +367,8 @@ function boot(): void {
         announce('Shield broken.');
         break;
       case 'gameover':
-        showGameOver(event.stats);
+        if (watching) watchRestartIn = WATCH_RESTART_MS;
+        else showGameOver(event.stats);
         break;
       default:
         break;
@@ -476,7 +542,8 @@ function boot(): void {
   function updateHud(): void {
     const { combo } = game;
     setText(hud.score, formatNumber(game.score));
-    setText(hud.best, formatNumber(Math.max(game.score, save.best[game.difficulty])));
+    const ownScore = assisted ? 0 : game.score;
+    setText(hud.best, formatNumber(Math.max(ownScore, save.best[game.difficulty])));
     setText(hud.length, String(game.snake.length));
     setText(hud.stage, getStageLabel(game.stage).short);
     setText(hud.multiplier, `×${combo.multiplier}`);
@@ -549,7 +616,7 @@ function boot(): void {
     const direction = STEER_KEYS[event.code || event.key];
     if (direction) {
       // Elsewhere the arrows belong to the radio groups and to scrolling.
-      if (!running) return;
+      if (!running || watching) return;
       event.preventDefault();
       if (!event.repeat) queueDirection(game, direction);
       return;
@@ -576,7 +643,7 @@ function boot(): void {
     }
     if (isEnter) {
       if (phase === 'paused') switchPause();
-      else if (phase === 'title' || phase === 'gameover') beginRun();
+      else if (phase === 'title' || phase === 'gameover') restartRun();
       else return;
       event.preventDefault();
       return;
@@ -587,7 +654,7 @@ function boot(): void {
         break;
       case 'r':
         // Ignored mid-run so a stray key cannot throw a good run away.
-        if (!running) beginRun();
+        if (!running) restartRun();
         break;
       default:
         break;
@@ -597,7 +664,8 @@ function boot(): void {
   let swipe: { id: number; x: number; y: number } | null = null;
 
   app.addEventListener('pointerdown', (event) => {
-    if (event.pointerType === 'mouse' || !event.isPrimary || game.phase !== 'playing') return;
+    if (event.pointerType === 'mouse' || !event.isPrimary) return;
+    if (game.phase !== 'playing' || watching) return;
     if (event.target instanceof Element && event.target.closest('button')) return;
     swipe = { id: event.pointerId, x: event.clientX, y: event.clientY };
   });
@@ -631,7 +699,10 @@ function boot(): void {
 
   beginButton.addEventListener('click', beginRun);
   againButton.addEventListener('click', beginRun);
-  buttonOf('restart-button').addEventListener('click', beginRun);
+  buttonOf('watch-button').addEventListener('click', startWatching);
+  buttonOf('watch-title-button').addEventListener('click', goToTitle);
+  takeOverButton.addEventListener('click', takeOver);
+  buttonOf('restart-button').addEventListener('click', restartRun);
   buttonOf('pause-title-button').addEventListener('click', goToTitle);
   buttonOf('gameover-title-button').addEventListener('click', goToTitle);
   resumeButton.addEventListener('click', switchPause);
@@ -646,9 +717,13 @@ function boot(): void {
     persist();
   });
 
-  window.addEventListener('blur', pauseIfPlaying);
+  // Spectators lose nothing by looking away, so only a player's run pauses itself.
+  const pauseForPlayer = (): void => {
+    if (!watching) pauseIfPlaying();
+  };
+  window.addEventListener('blur', pauseForPlayer);
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden) pauseIfPlaying();
+    if (document.hidden) pauseForPlayer();
     synth.setHidden(document.hidden);
   });
 
@@ -679,9 +754,14 @@ function boot(): void {
       renderer.render(attract.game, dt);
       return;
     }
-    stepGame(game, dt);
+    if (watching) brainPanel.step(game, dt);
+    else stepGame(game, dt);
     for (const event of drainEvents(game)) handleEvent(event);
     syncPhase();
+    if (watching && game.phase === 'gameover') {
+      watchRestartIn -= dt;
+      if (watchRestartIn <= 0) beginWatchRun();
+    }
     if (game.phase === 'playing') updateBanner(dt);
     updateHud();
     renderer.render(game, dt);
