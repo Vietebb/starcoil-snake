@@ -1,0 +1,190 @@
+{
+  "version": 1,
+  "architecture": {
+    "name": "StarcoilNet",
+    "grid": [
+      16,
+      20,
+      28
+    ],
+    "scalars": 14,
+    "actions": [
+      "up",
+      "right",
+      "down",
+      "left"
+    ],
+    "parameters": 147093,
+    "dtype": "float16",
+    "byteOrder": "little",
+    "byteLength": 294186
+  },
+  "layers": [
+    {
+      "name": "conv1.weight",
+      "shape": [
+        32,
+        16,
+        3,
+        3
+      ],
+      "dtype": "float16",
+      "offset": 0,
+      "count": 4608
+    },
+    {
+      "name": "conv1.bias",
+      "shape": [
+        32
+      ],
+      "dtype": "float16",
+      "offset": 9216,
+      "count": 32
+    },
+    {
+      "name": "conv2.weight",
+      "shape": [
+        48,
+        32,
+        3,
+        3
+      ],
+      "dtype": "float16",
+      "offset": 9280,
+      "count": 13824
+    },
+    {
+      "name": "conv2.bias",
+      "shape": [
+        48
+      ],
+      "dtype": "float16",
+      "offset": 36928,
+      "count": 48
+    },
+    {
+      "name": "conv3.weight",
+      "shape": [
+        64,
+        48,
+        3,
+        3
+      ],
+      "dtype": "float16",
+      "offset": 37024,
+      "count": 27648
+    },
+    {
+      "name": "conv3.bias",
+      "shape": [
+        64
+      ],
+      "dtype": "float16",
+      "offset": 92320,
+      "count": 64
+    },
+    {
+      "name": "fc1.weight",
+      "shape": [
+        128,
+        782
+      ],
+      "dtype": "float16",
+      "offset": 92448,
+      "count": 100096
+    },
+    {
+      "name": "fc1.bias",
+      "shape": [
+        128
+      ],
+      "dtype": "float16",
+      "offset": 292640,
+      "count": 128
+    },
+    {
+      "name": "policy.weight",
+      "shape": [
+        4,
+        128
+      ],
+      "dtype": "float16",
+      "offset": 292896,
+      "count": 512
+    },
+    {
+      "name": "policy.bias",
+      "shape": [
+        4
+      ],
+      "dtype": "float16",
+      "offset": 293920,
+      "count": 4
+    },
+    {
+      "name": "value.weight",
+      "shape": [
+        1,
+        128
+      ],
+      "dtype": "float16",
+      "offset": 293928,
+      "count": 128
+    },
+    {
+      "name": "value.bias",
+      "shape": [
+        1
+      ],
+      "dtype": "float16",
+      "offset": 294184,
+      "count": 1
+    }
+  ],
+  "generations": [
+    {
+      "id": "gen0",
+      "label": "Gen 0",
+      "subtitle": "Untrained",
+      "file": "gen0-untrained.bin",
+      "steps": 0,
+      "avgScore": 0.3,
+      "maxScore": 10,
+      "avgStars": 0.03,
+      "avgStage": 1.0
+    },
+    {
+      "id": "gen1",
+      "label": "Gen 1",
+      "subtitle": "Early",
+      "file": "gen1-early.bin",
+      "steps": 303104,
+      "avgScore": 5.0,
+      "maxScore": 40,
+      "avgStars": 0.5,
+      "avgStage": 1.0
+    },
+    {
+      "id": "gen2",
+      "label": "Gen 2",
+      "subtitle": "Learning",
+      "file": "gen2-learning.bin",
+      "steps": 2506752,
+      "avgScore": 16.6,
+      "maxScore": 90,
+      "avgStars": 1.25,
+      "avgStage": 1.0
+    },
+    {
+      "id": "gen3",
+      "label": "Gen 3",
+      "subtitle": "Master",
+      "file": "gen3-master.bin",
+      "steps": 8503296,
+      "avgScore": 761.4,
+      "maxScore": 2430,
+      "avgStars": 18.66,
+      "avgStage": 2.34
+    }
+  ]
+}

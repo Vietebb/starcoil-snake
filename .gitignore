@@ -6,3 +6,10 @@ dist/
 .DS_Store
 coverage/
 
+.vercel
+
+rl/.venv/
+rl/__pycache__/
+rl/checkpoints/
+.pytest_cache/
+

@@ -50,6 +50,23 @@
 
         <div class="board-slot" id="board-slot"></div>
 
+        <section class="brain" id="brain" aria-label="Neural brain" hidden>
+          <div class="brain-options brain-generations" id="brain-generations" role="radiogroup" aria-label="Generation"></div>
+          <div class="brain-options brain-speeds" id="brain-speeds" role="radiogroup" aria-label="Speed"></div>
+          <div class="brain-actions">
+            <button type="button" class="secondary" id="take-over-button">TAKE OVER</button>
+            <button type="button" class="secondary" id="watch-title-button">TITLE</button>
+          </div>
+          <p class="brain-note" id="brain-note" role="status"></p>
+          <div class="brain-readout">
+            <ul class="brain-bars" id="brain-bars" aria-label="Move probabilities"></ul>
+            <p class="brain-worth" title="Expected future reward from here, in hundreds of points">
+              <span class="brain-worth-label">V(s)</span>
+              <span class="brain-worth-value" id="brain-value">–</span>
+            </p>
+          </div>
+        </section>
+
         <footer class="dock">
           <ul class="pills" id="pills" aria-label="Active power-ups"></ul>
           <div class="dock-right">
@@ -107,9 +124,12 @@
             <p class="tagline" id="title-tagline">A serpent loose among the fixed stars.</p>
 
             <div class="begin-row">
-              <button type="button" class="primary" id="begin-button">
-                <span>BEGIN</span><kbd>ENTER</kbd>
-              </button>
+              <div class="begin-actions">
+                <button type="button" class="primary" id="begin-button">
+                  <span>BEGIN</span><kbd>ENTER</kbd>
+                </button>
+                <button type="button" class="secondary" id="watch-button">WATCH AI</button>
+              </div>
               <p class="best-line">
                 <span class="stat-label">Best on <span id="title-best-mode">Classic</span></span>
                 <span class="best-value" id="title-best">0</span>
